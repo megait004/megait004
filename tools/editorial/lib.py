@@ -152,10 +152,11 @@ def esc(text):
 
 
 class Svg:
-    """A card: w is the content width, px/py pad it inside the viewBox, p is the palette (fill, hairline, radius)."""
+    """A card: w is the content width, px/py pad it inside the viewBox, p is the palette (fill, hairline, radius) and
+    mx is transparent space after the card — the gap between cards that sit side by side in one README paragraph."""
 
-    def __init__(self, w, h, title, p=None, px=0, py=0):
-        self.w, self.h, self.title, self.p, self.px, self.py = w, h, title, p, px, py
+    def __init__(self, w, h, title, p=None, px=0, py=0, mx=0):
+        self.w, self.h, self.title, self.p, self.px, self.py, self.mx = w, h, title, p, px, py, mx
         self.body, self.css, self.used = [], [], collections.defaultdict(set)
 
     def add(self, *parts):
@@ -183,13 +184,14 @@ class Svg:
         return w
 
     def render(self):
-        W, H = self.w + 2 * self.px, int(round(self.h)) + 2 * self.py
+        cw, H = self.w + 2 * self.px, int(round(self.h)) + 2 * self.py
+        W = cw + self.mx
         faces = ''.join(faces_css(k, ''.join(sorted(v))) for k, v in sorted(self.used.items()))
         card = ''
         if self.p:
             p, r = self.p, 14
-            card = (f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="{r}" fill="{p["card"]}"/>'
-                    f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="{r}" fill="none" stroke="{p["rule"]}"/>')
+            card = (f'<rect x=".5" y=".5" width="{cw - 1}" height="{H - 1}" rx="{r}" fill="{p["card"]}"/>'
+                    f'<rect x=".5" y=".5" width="{cw - 1}" height="{H - 1}" rx="{r}" fill="none" stroke="{p["rule"]}"/>')
         return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img">'
                 f'<title>{esc(self.title)}</title><style>{faces}text{{white-space:pre}}{"".join(self.css)}</style>'
                 f'{card}<g transform="translate({self.px} {self.py})">{"".join(self.body)}</g></svg>')
