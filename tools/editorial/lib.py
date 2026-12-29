@@ -255,7 +255,7 @@ def find_piece(lines, needle, size, ls=0):
 PALETTES = {
     'light': dict(card='#fbf8f2', ink='#1b1917', ink2='#514b43', ink3='#7d7466', rule='#e3dccf', acc='#a04a24',
                   on_acc='#fdfaf4'),
-    'dark': dict(card='#15120f', ink='#f4efe7', ink2='#cdc4b8', ink3='#9c9183', rule='#352e27', acc='#e08a5f',
+    'dark': dict(card='#15120f', ink='#f4efe7', ink2='#cdc4b8', ink3='#9c9183', rule='#3a322a', acc='#e08a5f',
                  on_acc='#12100f'),
 }
 COL = {'desk': 846, 'phone': 308}
