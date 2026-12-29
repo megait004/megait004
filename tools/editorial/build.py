@@ -25,9 +25,9 @@ ABOUT_REST = (" by shipping it and living with what I made. A problem shows up, 
               "the fix stays in a repo. I pick up a stack when a project needs it and keep the parts that held up.")
 
 NOW = [
-    ('riftline', '1v1 duel FPS: three.js, WebRTC, 128 tick.'),
-    ('nihongo', 'N4 Japanese notebook, installed as a PWA.'),
-    ('chrome-cdp', 'Live DOM, sockets, obfuscated bundles.'),
+    ('riftline', 'A 1v1 duel shooter: three.js, WebRTC, 128 tick on Cloudflare Workers.'),
+    ('nihongo', 'A single-user N4 Japanese notebook, installed on the phone as a PWA.'),
+    ('chrome-cdp', 'A live DOM, raw WebSocket traffic, obfuscated bundles: CDP tooling.'),
 ]
 
 STACK = [
@@ -53,7 +53,6 @@ STACK_ALT = 'Stack. ' + '. '.join(f'{k}: {v}' for k, v in STACK)
 COLOPHON_ALT = ''.join(t for t, _, _ in COLOPHON)
 
 GAP = 28
-TILE, TILE_PAD, TILE_GAP = 268, 18, 21
 
 
 def ticks(s, W, p, y):
@@ -105,16 +104,29 @@ def about(p, v):
     return s
 
 
-def tile(p, name, desc):
-    """One project: its own image and its own <a>, with the arrow as the cue that it is a link."""
-    s = Svg(TILE - 2 * TILE_PAD, 0, f'{name}. {desc}', p, TILE_PAD, 17, mx=TILE_GAP)
-    s.text(0, 24, [[(name, 'mono5', p['ink'])]], 15)
-    x, y = s.w - 14, 19
+def arrow(s, x, y, p):
     s.add(f'<path d="M{x:.1f} {y:.1f}h13M{x + 9:.1f} {y - 4:.1f}l4 4-4 4" fill="none" stroke="{p["ink3"]}" '
           f'stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>')
-    end = s.text(0, 48, wrap([(desc, 'ser', p['ink2'])], 15, s.w), 15, lh=21)
-    s.h = end + 18
-    return s
+
+
+def project(name, desc):
+    """One project as a full-width row: its own image, so the README can wrap the whole row in <a>. A row cannot
+    wrap out of alignment the way three side-by-side tiles do when the README column is narrower than they are."""
+    def card(p, v):
+        phone = v == 'phone'
+        W = inner(v)
+        s = Svg(W, 0, f'{name}. {desc}', p, PAD[v], 0)
+        if phone:
+            s.text(0, 30, [[(name, 'mono5', p['ink'])]], 15)
+            end = s.text(0, 52, wrap([(desc, 'ser', p['ink2'])], 15.5, W - 22), 15.5, lh=22)
+            s.h = end + 18
+        else:
+            s.text(0, 36, [[(name, 'mono5', p['ink'])]], 15.5)
+            s.text(150, 36, [[(desc, 'ser', p['ink2'])]], 16)
+            s.h = 58
+        arrow(s, s.w - 14, s.h / 2 - 1, p)
+        return s
+    return card
 
 
 def stack(p, v):
@@ -204,19 +216,19 @@ def build():
     themed(f'{base}/about', about, ['desk', 'phone'])
     themed(f'{base}/stack', stack, ['desk', 'phone'])
     themed(f'{base}/colophon', colophon, ['desk', 'phone'])
+    for name, desc in NOW:
+        themed(f'{base}/now-{name}', project(name, desc), ['desk', 'phone'])
     for theme, pal in PALETTES.items():
-        for i, (name, desc) in enumerate(NOW):
-            save(f'{base}/now-{name}-all-{theme}.svg', tile(pal, name, desc))
         save(f'{base}/say-hi-all-{theme}.svg', say_hi(pal))
     save(f'{base}/avatar.svg', avatar(), versioned=False)
     prune(base)
-    tiles = [(f'now-{name}', f'{name}. {desc}', f'{REPO}/{name}') for name, desc in NOW]
+    projects = [(f'now-{name}', f'{name}. {desc}', f'{REPO}/{name}') for name, desc in NOW]
     rows = [f'<p>{pic(f"{base}/hero", HERO_ALT)}</p>',
-            f'<p>{pic(f"{base}/about", ABOUT_ALT)}</p>',
-            '<p>' + ''.join(pic(f'{base}/{n}', a, href=url, kind='all') for n, a, url in tiles) + '</p>',
-            f'<p>{pic(f"{base}/stack", STACK_ALT)}</p>',
-            f'<p>{pic(f"{base}/colophon", COLOPHON_ALT)}'
-            f'{pic(f"{base}/say-hi", f"{SAY_HI} \\u2192", href=f"mailto:{EMAIL}", kind="all")}</p>']
+            f'<p>{pic(f"{base}/about", ABOUT_ALT)}</p>']
+    rows += [f'<p>{pic(f"{base}/{n}", a, href=url)}</p>' for n, a, url in projects]
+    rows += [f'<p>{pic(f"{base}/stack", STACK_ALT)}</p>',
+             f'<p>{pic(f"{base}/colophon", COLOPHON_ALT)}'
+             f'{pic(f"{base}/say-hi", f"{SAY_HI} \u2192", href=f"mailto:{EMAIL}", kind="all")}</p>']
     readme = '\n'.join(rows) + '\n'
     with open(os.path.join(OUT, 'README.md'), 'w', encoding='utf-8') as fh:
         fh.write(readme)
@@ -228,9 +240,9 @@ def build():
         for variant, width in (('desk', 1012), ('phone', 375)):
             body = '\n'.join(f'<p><img src="{NAMES[base + "/" + n + "-" + variant + "-" + theme + ".svg"]}" '
                              f'alt="{a}"></p>' for n, a in bands)
-            body += '\n<p>' + ''.join(
-                f'<a href="{url}"><img src="{NAMES[base + "/" + n + "-all-" + theme + ".svg"]}" alt="{a}"></a>'
-                for n, a, url in tiles) + '</p>'
+            body += '\n' + '\n'.join(
+                f'<p><a href="{url}"><img src="{NAMES[base + "/" + n + "-" + variant + "-" + theme + ".svg"]}" '
+                f'alt="{a}"></a></p>' for n, a, url in projects)
             body += (f'\n<p><img src="{NAMES[base + "/stack-" + variant + "-" + theme + ".svg"]}" alt="{STACK_ALT}"></p>'
                      f'\n<p><img src="{NAMES[base + "/colophon-" + variant + "-" + theme + ".svg"]}" alt="{COLOPHON_ALT}">'
                      f'<a href="mailto:{EMAIL}"><img src="{NAMES[base + "/say-hi-all-" + theme + ".svg"]}"'
